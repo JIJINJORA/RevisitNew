@@ -75,10 +75,36 @@ namespace EUMI_ERP.Models
 
         public string Tests { get; set; }    // package report
 
+        // Diabetic report
+        public string OPDate { get; set; }
+        public string CasesheetDate { get; set; }
+        public string Diagnosis { get; set; }
+
+        public string OPNumber { get; set; }
+        public string DoctorName { get; set; }
+        public string PatientName { get; set; }
+
+        // Patient follow-up report
+        public string DoctorIds { get; set; }      
+        public string MobileNo { get; set; }
+        public string FollowUpDate { get; set; }
+        public int FollowUpDays { get; set; }
+
+        public string Place { get; set; }
+
 
         DReVisit oDReVisit = new DReVisit();
         DMasters oDMaster = new DMasters(); 
         DHospital oDHospital = new DHospital();
+        public DataSet HMS_PatientFollowUpReport(LabBill oLabBill, string dbName)
+        {
+            return oDMaster.HMS_PatientFollowUpReport(oLabBill, dbName);
+        }
+
+        public DataSet HMS_DiabeticReport(LabBill oLabBill, string dbName)
+        {
+            return oDMaster.HMS_DiabeticReport(oLabBill, dbName);
+        }
 
         public DataSet LabPackageReport(LabBill oLabBill, string dbName)
         {

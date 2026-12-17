@@ -2406,6 +2406,8 @@
     <Content Include="Views\Report\DoctorDeptWiseBills.cshtml" />
     <Content Include="Views\Report\TATimeReport.cshtml" />
     <Content Include="Views\Report\LabPackageReport.cshtml" />
+    <Content Include="Views\Report\PatientFollowUpReport.cshtml" />
+    <Content Include="Views\Report\DiabeticReport.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="app-assets\dd\" />

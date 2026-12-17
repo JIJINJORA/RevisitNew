@@ -1,4 +1,5 @@
-﻿
+﻿var DoctorArr = [];
+
 var LocnSelect = ''; var TaxSelect = ''; var DrugSchedule = ''; var Copyflag = 0; var Editflag = 0; var DeptSelect = ""; var Updateflag = 0; var CurrentBillNo;
 var RowCount = 1; var ProcCount = 1; var TaxRateArray = []; var LocArray = []; var ItemIdArray = [];
 var IPTax; var OldLoc = 0; var QtyFlg = 0;
@@ -138,6 +139,7 @@ $(document).ready(function () {
             if ($('#HPatient').val() != '') {
                 if ($('#HRegNo').val() == '') {
                     $('#HDoctor').val(1);
+                    SyncDoctorText();
                 }
                 $('#Product0').focus();
             }
@@ -219,6 +221,9 @@ $(document).ready(function () {
             $('#btnSavedCancel').focus();
         }
     });
+
+    $('#HDoctorText').on('input change', function () { ResolveDoctor(); });
+    LoadDoctorAutoComplete();
 
     SelectPayType();
 });
@@ -338,10 +343,13 @@ function DoctorLoad() {
         success: function (result) {
             if (result.oList.length > 0) {
                 $("#HDoctor").empty();
+                DoctorArr = [];
                 $("#HDoctor").append("<option value='0' Fee='0'>Select</option>");
                 for (var i = 0; i < result.oList.length; i++) {
                     $("#HDoctor").append("<option value='" + result.oList[i].DoctorId + "' Fee='" + result.oList[i].ConsultFees + "'>" + result.oList[i].DoctorName + "</option>");
+                    DoctorArr.push({ id: result.oList[i].DoctorId, name: result.oList[i].DoctorName, fee: result.oList[i].ConsultFees });
                 }
+                SyncDoctorText();
             }
         }
     });
@@ -764,7 +772,8 @@ function LoadAutoComplete() {
                             $('#HRegNo').val(result.oList[0].OPNumber);
                             $('#HRegSeries').val(result.oList[0].OPSerId);
                             $('#HOpNo').val(result.oList[0].RevisitId);
-                            $('#HDoctor').val(result.oList[0].DoctorId);
+                        $('#HDoctor').val(result.oList[0].DoctorId);
+                        SyncDoctorText();
                             $('#HPatientId').val(result.oList[0].PatientId);
                            // $('#IPNumber').val((result.oList[0].OPSerName || 0));
                        
@@ -1202,8 +1211,8 @@ function SaveAndUpdateConfirm(flg) {
     if ($.trim($('#HBillNo').val()) == '') {
         warningshow('Please Enter the BillNo', 'HBillNo');
     }
-    else if (($('#HDoctor').val() || 0) == 0) {
-        warningshow('Please Select Doctor', 'HDoctor');
+    else if (ResolveDoctor() == 0 && $.trim($('#HDoctorText').val()) == '') {
+        warningshow('Please Select Doctor', 'HDoctorText');
     }
     else if ($.trim($('#HPatient').val()) == '') {
         warningshow('Please Select Patient', 'HPatient');
@@ -1237,6 +1246,7 @@ function SaveAndUpdateConfirm(flg) {
 }
 
 function SaveAndUpdate(flg) {
+    ResolveDoctor();
     if (flg == 1) { $('#btnsubmit').prop('disabled', true); }
     else if (flg == 2) { $('#btnsaveedit').prop('disabled', true); }
 
@@ -1274,7 +1284,7 @@ function SaveAndUpdate(flg) {
                 'RoundOff': $('#TotRoundOff').val() || 0,
                 'BDFlag': BDFlag,
                 'CessFlag': CessFlag,
-                'Remarks': $("#Remarks").val() + '##' + $("#custaddress1").val() ,
+                'Remarks': BuildRemarks(),
                 'SubId': 0,
                 'ProductId': $("#ProductId" + i).val(),
                 'ProductDesc': $("#Product" + i).val(),
@@ -1713,9 +1723,17 @@ function SalesGetandGets(result)
 
    
 
-    var Qr=result[0].Remarks.split("##");
+    var Qr = result[0].Remarks.split("##");
     $("#custaddress1").val(Qr[1] + '##' + Qr[2] + '##' + Qr[3] + '##' + Qr[4])
     $('#Remarks').val(Qr[0]);
+
+    if (parseInt(result[0].HDoctor || 0) == 0) {
+        $('#HDoctorText').val($.trim(Qr[5] || ''));
+        SetFreeDoctorOption($.trim(Qr[5] || ''));
+    } else {
+        SetFreeDoctorOption('');
+        SyncDoctorText();
+    }
     /*    anu */
     
 
@@ -3846,7 +3864,67 @@ function PrescriptionLoad(result) {
         $("#btnokalert").focus();
     }
 
-   
+
+}
+function SyncDoctorText() {
+    var id = parseInt($('#HDoctor').val() || 0);
+    $('#HDoctorText').val(id != 0 ? $.trim($('#HDoctor option:selected').text()) : '');
+}
+
+function ResolveDoctor() {
+    var txt = $.trim($('#HDoctorText').val()).toLowerCase();
+    var id = 0;
+    $('#HDoctor option').each(function () {
+        if ($(this).val() != '0' && $.trim($(this).text()).toLowerCase() == txt) { id = $(this).val(); return false; }
+    });
+    $('#HDoctor').val(id);
+    SetFreeDoctorOption(id == 0 ? $.trim($('#HDoctorText').val()) : '');
+    return id;
+}
+
+function GetDoctorFreeText() {
+    if (ResolveDoctor() != 0) return '';
+    return $.trim($('#HDoctorText').val()).replace(/#/g, '');
+}
+
+function BuildRemarks() {
+    var addr = ($('#custaddress1').val() || '').split('##');
+    while (addr.length < 4) addr.push('');
+    return $('#Remarks').val() + '##' + addr.slice(0, 4).join('##') + '##' + GetDoctorFreeText();
+}
+
+function LoadDoctorAutoComplete() {
+    $("#HDoctorText").autocomplete({
+        delay: 0,
+        minLength: 0,
+        source: function (request, response) {
+            var term = $.trim(request.term).toLowerCase();
+            var exact = DoctorArr.some(function (d) { return $.trim(d.name).toLowerCase() == term; });
+            var list = DoctorArr.filter(function (d) {
+                return term == '' || exact || d.name.toLowerCase().indexOf(term) != -1;
+            });
+            response($.map(list, function (d) {
+                return {
+                    ColCount: '1',
+                    label: d.name,
+                    DoctorId: d.id,
+                    headers: ["Doctor"]
+                };
+            }));
+        },
+        autoFocus: false,
+        select: function (event, ui) {
+            $('#HDoctor').val(ui.item.DoctorId);
+            $('#HDoctorText').val(ui.item.label);
+            return false;
+        }
+    }).bind('focus', function () {
+        $(this).keydown();
+    });
+}
+// keep the "value 0" option's text = free-text doctor, so print code reading #HDoctor :selected gets the typed name
+function SetFreeDoctorOption(txt) {
+    $('#HDoctor option[value="0"]').text(txt ? txt : 'Select');
 }
 
 function CloseAlert() {

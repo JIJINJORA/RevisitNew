@@ -1,11 +1,12 @@
-﻿using System;
+﻿using EUMI_ERP.Models;
+using System;
 using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
 using System.Linq;
 using System.Web;
-using System.Data.SqlClient;
-using System.Data;
-using System.Configuration;
-using EUMI_ERP.Models;
+using System.Web.Mvc;
 
 namespace EUMI_ERP
 {
@@ -14,6 +15,54 @@ namespace EUMI_ERP
 
         private SqlParameter[] arlParms;
         KeyValues KeyValues = new KeyValues();
+
+        public DataSet HMS_PatientFollowUpReport(LabBill LabBill, string dbName)
+        {
+            try
+            {
+                arlParms = new SqlParameter[5];
+                arlParms[0] = new SqlParameter("@FromDate", LabBill.FromDate ?? "");
+                arlParms[1] = new SqlParameter("@ToDate", LabBill.ToDate ?? "");
+                arlParms[2] = new SqlParameter("@DoctorIds", string.IsNullOrEmpty(LabBill.DoctorIds) ? "0" : LabBill.DoctorIds);
+                arlParms[3] = new SqlParameter("@RegNo", LabBill.RegNo);
+                arlParms[4] = new SqlParameter("@UserId", LabBill.UserId);
+                return SQLHelper.ExecuteDataset("HMS_PatientFollowUpReport", dbName, arlParms);
+            }
+            catch (Exception exMe)
+            {
+                Console.WriteLine(exMe.Message);
+                return null;
+            }
+        }
+
+        public DataSet HMS_DiabeticReport(LabBill LabBill, string dbName)
+        {
+            try
+            {
+               
+                string[] f = (LabBill.FromDate ?? "").Split(new string[] { "##" }, StringSplitOptions.None);
+                string[] t = (LabBill.ToDate ?? "").Split(new string[] { "##" }, StringSplitOptions.None);
+
+                string fromDate = f[0];
+                string toDate = t[0];
+                string doctorIds = (t.Length > 2 && t[2] != "") ? t[2] : "0";
+                string diabeticText = (t.Length > 3) ? t[3] : "";
+
+                arlParms = new SqlParameter[6];
+                arlParms[0] = new SqlParameter("@FromDate", fromDate);
+                arlParms[1] = new SqlParameter("@ToDate", toDate);
+                arlParms[2] = new SqlParameter("@DoctorIds", doctorIds);
+                arlParms[3] = new SqlParameter("@RegNo", LabBill.RegNo);
+                arlParms[4] = new SqlParameter("@UserId", LabBill.UserId);
+                arlParms[5] = new SqlParameter("@DiabeticText", diabeticText);
+                return SQLHelper.ExecuteDataset("HMS_DiabeticReport", dbName, arlParms);
+            }
+            catch (Exception exMe)
+            {
+                Console.WriteLine(exMe.Message);
+                return null;
+            }
+        }
 
         public DataSet LabPackageReport(LabBill oLabBill, string dbName)
         {

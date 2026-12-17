@@ -48,6 +48,16 @@ namespace EUMI_ERP.Controllers
             return View();
         }
 
+        public ActionResult PatientFollowUpReport()
+        {
+            return View();
+        }
+
+        public ActionResult DiabeticReport()
+        {
+            return View();
+        }
+
 
 
         [HttpPost]

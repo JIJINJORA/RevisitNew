@@ -171,6 +171,77 @@ namespace EUMI_ERP.Controllers
         }
 
         [HttpPost]
+        public ActionResult HMS_PatientFollowUpReport(LabBill LabBill)
+        {
+            LabBill obj = new LabBill();
+            List<LabBill> oList = new List<LabBill>();
+            try
+            {
+                DataSet ds = obj.HMS_PatientFollowUpReport(LabBill, dbName);
+                if (ds != null && ds.Tables.Count > 0)
+                {
+                    foreach (DataRow row in ds.Tables[0].Rows)
+                    {
+                        LabBill m = new LabBill();
+                        m.RegNo = Convert.ToInt64(row["RegNo"].ToString());
+                        m.PatientName = row["PatientName"].ToString();
+                        m.OPNumber = row["OPNo"].ToString();
+                        m.MobileNo = row["MobileNo"].ToString();
+                        m.DoctorName = row["Doctor"].ToString();
+                        m.CasesheetDate = row["CasesheetDate"].ToString();
+                        m.FollowUpDays = Convert.ToInt32(row["FollowUpDays"].ToString() == "" ? "0" : row["FollowUpDays"].ToString());
+                        m.FollowUpDate = row["FollowUpDate"].ToString();
+                       
+                        m.Place = row["Place"].ToString();
+                        oList.Add(m);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Message  :" + ex.Message + "+" + ex.StackTrace);
+            }
+            return new JsonResult() { Data = oList, MaxJsonLength = 86753090 };
+        }
+
+        [HttpPost]
+        public ActionResult HMS_DiabeticReport(LabBill LabBill)
+        {
+            LabBill obj = new LabBill();
+
+            List<LabBill> oList = new List<LabBill>();
+            try
+            {
+                DataSet dsDataSet = new DataSet();
+                dsDataSet = obj.HMS_DiabeticReport(LabBill, dbName);
+                foreach (DataRow row in dsDataSet.Tables[0].Rows)
+                {
+                    LabBill Reptmodels = new LabBill();
+                    Reptmodels.RegNo = Convert.ToInt64(row["RegNo"].ToString());
+                    Reptmodels.OPDate = row["OPDate"].ToString();
+                    Reptmodels.CasesheetDate = row["CasesheetDate"].ToString();
+                    Reptmodels.DoctorName = row["Doctor"].ToString();
+                    Reptmodels.MobileNo = row["MobileNo"].ToString();
+                    Reptmodels.Place = row["Place"].ToString();
+                    Reptmodels.OPNumber = row["OPNo"].ToString();
+                    Reptmodels.Diagnosis = row["Diagnosis"].ToString();
+                    Reptmodels.PatientName = row["PatientName"].ToString();
+                    oList.Add(Reptmodels);
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Message  :" + ex.Message + "+" + ex.StackTrace);
+            }
+
+            return new JsonResult()
+            {
+                Data = oList,
+                MaxJsonLength = 86753090,
+            };
+        }
+
+        [HttpPost]
         public ActionResult LabPackageReport(LabBill LabBill)
         {
             LabBill obj = new LabBill();

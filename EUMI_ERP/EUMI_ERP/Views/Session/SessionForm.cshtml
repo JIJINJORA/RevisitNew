@@ -793,9 +793,10 @@
 
             // Room
             "<td class='jsgrid-cell' style='padding:0;'>" +
-            "  <input type='text' id='SessionRoom" + id + "'" +
-            "    class='day-room' value='" + Room + "'" +
-            "    placeholder='Room'>" +
+            "  <input type='text' id='SessionRoom" + id + "' class='day-room'" +
+            "    value='" + Room + "' placeholder='Room' autocomplete='off' />" +
+            "  <input type='hidden' id='SessionRoomId" + id + "'" +
+            "    value='" + (rowData && rowData.RoomId ? rowData.RoomId : 0) + "' />" +
             "</td>" +
 
             //Therapist/Consultant
@@ -819,6 +820,7 @@
         $('#sessiondaysdiv').animate({ scrollTop: 9999 }, 400);
 
         LoadTherapistSearch(id);   // ← new line, wires autocomplete for this row
+        LoadRoomSearch(id); 
 
         // Wire daterangepicker (matches modal date input style)
         $('#SessionDate' + id).daterangepicker({
@@ -1111,6 +1113,43 @@
                 $('#SessionTherapistId' + rowId).val(ui.item.NurseId);
                 return false;
             }
+        });
+    }
+
+    function LoadRoomSearch(rowId) {
+        $('#SessionRoom' + rowId).autocomplete({
+            delay: 0,
+            minLength: 0,
+            source: function (request, response) {
+                $('#SessionRoomId' + rowId).val(0);
+                $.ajax({
+                    url: '../Revisit/HMS_VacantRoomGets',   // same endpoint as IP Registration
+                    type: 'POST',
+                    data: { RoomName: $('#SessionRoom' + rowId).val() },
+                    dataType: 'json',
+                    success: function (data) {
+                        response($.map(data, function (item) {
+                            return {
+                                ColCount: '2',
+                                label: item.RoomCode,
+                                label1: item.RoomName,
+                                value: item.RoomName,       // what gets written in the box
+                                RoomId: item.RoomId,
+                                Rate: item.RoomRate,
+                                headers: ["Code", "Name"]
+                            };
+                        }));
+                    }
+                });
+            },
+            autoFocus: true,
+            select: function (event, ui) {
+                $('#SessionRoom' + rowId).val(ui.item.value);
+                $('#SessionRoomId' + rowId).val(ui.item.RoomId);
+                return false;
+            }
+        }).on('focus click', function () {
+            $(this).autocomplete('search', $(this).val());   // opens the list on click, like IP Registration
         });
     }
 
